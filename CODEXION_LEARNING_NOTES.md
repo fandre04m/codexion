@@ -258,7 +258,12 @@ Each waiter has a scheduler request.
 - EDF: smaller burnout deadline wins.
 - Equal EDF deadline: request sequence, then coder ID.
 
-A coder stores its reusable request fields directly in `t_coder`: `req_order`,
+FIFO does not compare deadlines. Equal FIFO sequence numbers make neither
+request outrank the other with the current comparator, so submission must
+assign a unique sequence to each request under `sim_mtx` and avoid overflowing
+the counter. That submission logic has not yet been implemented.
+
+A coder stores its reusable request fields directly in `t_coder`: `req_number`,
 `deadline`, and `req_state`. On submission, it will receive an arrival order
 and a burnout-deadline snapshot calculated from protected `last_comp_start`
 plus `time_burnout`. Each required dongle's heap stores a pointer to that same
@@ -270,14 +275,30 @@ zero. Its at-most-two neighboring coders can each have one pending request;
 empty slots need not be read. This storage needs no separate allocation. The
 one-coder path remains special.
 
-The proposed request states are `NOT_SUBMITTED`, `PENDING`, and `GRANTED`:
+The agreed request states are `NOT_SUBMITTED`, `PENDING`, and `GRANTED`:
 
     NOT_SUBMITTED -> PENDING -> GRANTED -> NOT_SUBMITTED
 
+The worker calls the scheduler for its first compile and after refactoring; the
+scheduler does not need to scan for unsubmitted requests. Under `sim_mtx`,
+submission checks eligibility, assigns the sequence and deadline snapshot,
+inserts the request in both heaps, and marks it `PENDING`. A partial insertion
+must be undone if submission fails.
+
 `PENDING` means the request is in both heaps; a protected atomic pair grant
 removes both references and marks it `GRANTED`. After release, it can return to
-`NOT_SUBMITTED` and later be reused. Cancellation and shutdown transitions
-still need design. The state and heap operations are protected by `sim_mtx`.
+`NOT_SUBMITTED` and later be reused. On stop, a worker with a pending request
+removes it from both heaps under `sim_mtx` before returning it to
+`NOT_SUBMITTED`; affected waiters are notified as appropriate. The monitor sets
+stop and wakes workers. If the request was already granted, the worker releases
+its dongles instead of cancelling heap entries. Error paths after submission
+need the same cleanup. These rules remain to be implemented and tested.
+
+The stop check and grant must share the `sim_mtx` critical section. Checking
+`end_sim` alone is not enough when the monitor is delayed: coordinate a
+deadline check with the actual compile-start decision as well. The monitor
+alone declares and logs burnout. Exact wake-up and grant-to-compile details
+remain open; the one-coder case is separate.
 
 There is no separate scheduler thread in this design. Workers execute shared
 scheduler code and wait on `state_changed` when blocked. A broadcast prompts
@@ -412,7 +433,7 @@ Update this only after an item exists and has been tested.
 | Logging | Normal-line logger has a flag for caller-held `sim_mtx` | Ownership paths and basic three-thread logging/stop suppression tested; stress, error handling and monitor path remain |
 | Stop helper | First stop records its reason and broadcasts; a flag describes mutex ownership | Both ownership paths and competing reasons checked; separate waiting-thread broadcast test passed Valgrind |
 | Phase waiting | `request_wait` waits until a monotonic phase deadline or stop, using a realtime condition-variable deadline | User tested normal, zero, already-stopped, and threaded interruption cases; waiter readiness was not synchronized by a handshake |
-| Heap scheduler | Coder request fields and two-slot dongle heap storage declared; comparator drafted | Comparator reverses FIFO/EDF due to `strcmp` check and needs correction and tests; heap operations not implemented |
+| Heap scheduler | Coder request fields and two-slot dongle heap storage declared; comparator corrected | User reports FIFO, EDF, and tie-breaker tests passed; unique sequence assignment and heap operations not implemented |
 | Coder workers | Not implemented | Not started |
 | Burnout monitor | Not implemented | Not started |
 | README/test suite | Not implemented | Not started |

@@ -213,20 +213,36 @@ open; priority must not be lost merely because a request waits for its pair.
   request-order counter.
 - [x] Declare a two-slot coder-pointer heap and initialize its count in each
   dongle. Storage is embedded, so it needs no separate allocation or free.
-- [ ] Specify the state transitions, lock ownership, shutdown/cancellation,
-  and lifetime: do not reuse a request while either heap still refers to it.
+- [x] Agree on the normal request lifecycle, lock ownership, and cancellation
+  approach; implementation and failure handling remain to be tested.
+
+The worker calls the scheduler at its first compile attempt and after
+refactoring. Under `sim_mtx`, an eligible `NOT_SUBMITTED` request receives its
+sequence and deadline snapshot, is inserted into both heaps, and becomes
+`PENDING`. The keys remain unchanged while pending. A grant removes both heap
+entries and changes the request to `GRANTED` as one protected decision; release
+eventually returns it to `NOT_SUBMITTED`. Submission must undo partial insertion
+on failure. Never reuse request fields while either heap refers to them.
+
+On stop, the monitor records the stop and wakes workers. A worker whose request
+is pending cancels its own request under `sim_mtx`: remove it from both heaps,
+then return it to `NOT_SUBMITTED` and notify affected waiters as appropriate.
+Handle errors after submission with the same cleanup. A granted request is no
+longer in the heaps: release its dongles instead. The one-coder path is special.
+Check stop and eligibility within the protected grant decision; coordinate the
+deadline check with the actual compile-start decision so an expired coder cannot
+start before a delayed monitor detects burnout. Only the monitor declares and
+logs burnout. Exact wake-up, error, and grant-to-compile integration remain open.
 
 **Checkpoint:** explain the ownership and lifecycle using one coder and two
 dongles; the declarations and initialization build and clean up safely.
 
 #### 4.2 Priority and heap operations
 
-- [ ] Correct and test `has_priority`: its current `strcmp(..., "fifo")`
-  condition reverses FIFO/EDF. FIFO uses original request order;
-  EDF by stored burnout deadline, then sequence and coder ID as tie-breakers.
-  Assign the sequence and snapshot the deadline under `sim_mtx` on submission.
-- [ ] Add `scheduler.c` to the build when ready; it currently compiles on its
-  own but is not included in `SRC`. Resolve its Norminette indentation errors.
+- [x] Test the corrected `has_priority` comparator. User reports FIFO, EDF,
+  and tie-breaker tests behaved as expected. FIFO uses request order; EDF uses
+  the stored deadline, then sequence and coder ID.
+- [x] Add `scheduler.c` to the Makefile's `SRC` list.
 - [ ] Implement the custom array-backed heap operations needed by the design
   (including push, peek, pop, and removal/cancellation where required).
 - [ ] Test empty, single-entry, insertion, removal, FIFO, EDF, and equal-deadline
@@ -237,7 +253,9 @@ dongles; the declarations and initialization build and clean up safely.
 #### 4.3 Submit, wait, and grant pairs
 
 - [ ] Insert one request into both required dongle heaps as a coordinated
-  operation. Decide rollback behavior if insertion cannot be completed.
+  operation. Assign a unique sequence and snapshot the deadline under `sim_mtx`;
+  avoid signed sequence-counter overflow and keep the keys unchanged while
+  pending. Decide rollback behavior if insertion cannot be completed.
 - [ ] Check that the request heads both heaps, both distinct dongles are free
   and past cooldown, and the simulation is still running. Coordinate deadline
   checks with the monitor so an expired coder cannot start a new compile.

@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/23 20:19:43 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/11 18:55:55 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/11/25 17:09:46 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,7 +26,7 @@ static int	init_dongles(t_sim *sim)
 		dongle->ready_at = 0;
 		if (safe_mutex_handle(&dongle->dongle_mtx, M_INIT))
 			return (1);
-		dongle->count = 0;
+		dongle->coder_count = 0;
 		sim->dongle_init = i + 1;
 	}
 	return (0);
@@ -48,7 +48,7 @@ static void	init_coders(t_sim *sim)
 		coder->n_compiles = 0;
 		coder->finished = false;
 		coder->req_state = NOT_SUBMITTED;
-		coder->req_order = 0;
+		coder->req_number = 0;
 		coder->deadline = 0;
 		coder->sim = sim;
 	}
@@ -67,7 +67,7 @@ int	init_data(t_sim *sim)
 	sim->clean_stage = CLEAN_OUTPUT;
 	sim->end_sim = false;
 	sim->stop_reason = STOP_NONE;
-	sim->next_req_order = 1;
+	sim->next_req_number = 1;
 	sim->dongles = malloc(sizeof(t_dongle) * sim->n_coders);
 	if (!sim->dongles)
 		return (error_msg("Dongles malloc failed.", 1));

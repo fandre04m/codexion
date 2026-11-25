@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/10/28 20:36:50 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/11/25 19:43:27 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -96,7 +96,7 @@ typedef struct s_dongle
 	long long	ready_at;
 	t_mtx		dongle_mtx;
 	t_coder		*wait_heap[2];
-	int			count;
+	int			coder_count;
 }	t_dongle;
 
 struct s_coder
@@ -108,7 +108,7 @@ struct s_coder
 	int			n_compiles;
 	bool		finished;
 	t_req_state	req_state;
-	long long	req_order;
+	long long	req_number;
 	long long	deadline;
 	pthread_t	thread_id;
 	t_sim		*sim;
@@ -135,7 +135,7 @@ struct s_sim
 	t_mtx			output_mtx;
 	t_clean_stage	clean_stage;
 	int				dongle_init;
-	long long		next_req_order;
+	long long		next_req_number;
 };
 
 /*--------- Utils ---------*/
@@ -157,6 +157,9 @@ int			safe_cond_timedwait(t_cond *cond, t_mtx *mutex,
 int			safe_pthread_create(pthread_t *thread,
 				void *(*loop)(void *), void *coder);
 int			safe_pthread_join(pthread_t *thread);
+
+/*------- Scheduler -------*/
+bool	has_priority(t_coder *a, t_coder *b);
 
 /*-------- Logging --------*/
 int			log_state(t_coder *coder, char *msg, bool sim_mtx_held);
