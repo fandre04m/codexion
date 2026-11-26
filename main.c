@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:03:29 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/25 19:51:01 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/11/26 18:34:38 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -43,7 +43,7 @@ int	main(int ac, char **av)
 	{
 		if (parse_input(&simulation, av))
 			return (1);
-		if	(init_data(&simulation))
+		if (init_data(&simulation))
 		{
 			clean_sim(&simulation);
 			return (1);

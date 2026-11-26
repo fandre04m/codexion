@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/25 19:43:27 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/11/26 20:36:32 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -158,8 +158,14 @@ int			safe_pthread_create(pthread_t *thread,
 				void *(*loop)(void *), void *coder);
 int			safe_pthread_join(pthread_t *thread);
 
+/*------- Heap Ops --------*/
+int			heap_insert(t_dongle *dongle, t_coder *coder);
+t_coder		*heap_peek(t_dongle *dongle);
+t_coder		*heap_pop(t_dongle *dongle);
+int			heap_remove(t_dongle *dongle, t_coder *coder);
+
 /*------- Scheduler -------*/
-bool	has_priority(t_coder *a, t_coder *b);
+bool		has_priority(t_coder *a, t_coder *b);
 
 /*-------- Logging --------*/
 int			log_state(t_coder *coder, char *msg, bool sim_mtx_held);
