@@ -254,10 +254,18 @@ are added. The scheduler must preserve priority keys throughout a pending reques
 
 #### 4.3 Submit, wait, and grant pairs
 
-- [ ] Insert one request into both required dongle heaps as a coordinated
-  operation. Assign a unique sequence and snapshot the deadline under `sim_mtx`;
-  avoid signed sequence-counter overflow and keep the keys unchanged while
-  pending. Decide rollback behavior if insertion cannot be completed.
+- [x] Implement submission under `sim_mtx`: check stop and request state,
+  assign and increment the request number, snapshot the deadline, insert into
+  both heaps, and mark the request pending. Focused sequential FIFO tests
+  covered normal submissions, a repeated submission, and stop before submission.
+- [x] Implement and test the priority-in-both-heaps and both-dongles-available
+  helpers. Availability tests cover in-use state and cooldown boundaries.
+- [ ] Re-evaluate the grant and compile-start design before continuing the
+  unfinished grant code. Establish deadline coordination, lock ownership,
+  waiting, and cleanup; keep the single-coder case separate.
+- [ ] Test submission with concurrent workers and EDF, and verify the request
+  keys remain unchanged throughout a pending request. Initialize each coder's
+  first `last_comp_start` from the shared simulation start before threads run.
 - [ ] Check that the request heads both heaps, both distinct dongles are free
   and past cooldown, and the simulation is still running. Coordinate deadline
   checks with the monitor so an expired coder cannot start a new compile.

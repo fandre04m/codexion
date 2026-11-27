@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/27 16:30:21 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/11/27 19:43:16 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -88,6 +88,13 @@ typedef enum e_req_state
 	GRANTED
 }	t_req_state;
 
+typedef enum e_grant_res
+{
+	GRANT_OK,
+	GRANT_WAIT,
+	GRANT_STOP
+}	t_grant_res;
+
 /*-------- Structs --------*/
 typedef struct s_dongle
 {
@@ -167,6 +174,10 @@ int			heap_remove(t_dongle *dongle, t_coder *coder);
 /*------- Scheduler -------*/
 bool		has_priority(t_coder *a, t_coder *b);
 int			scheduler_submit(t_coder *coder);
+bool		has_both_priorities(t_coder *coder);
+bool		both_dongles_available(t_coder *coder);
+t_grant_res	scheduler_grant(t_coder *coder);
+void		commit_grant(t_coder *coder);
 
 /*-------- Logging --------*/
 int			log_state(t_coder *coder, char *msg, bool sim_mtx_held);

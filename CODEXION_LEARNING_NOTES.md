@@ -330,10 +330,20 @@ The current two-slot heap provides insert, peek, pop, and removal of a specific
 coder. Insert rejects a full heap or a duplicate coder; removal reports an empty
 heap or a coder that was not found. These checks detect broken scheduler
 preconditions and return an error status while also printing a diagnostic.
-Peek and pop return `NULL` for an empty heap. The scheduler is responsible for
-handling errors, including undoing the first insertion if the second fails.
-Temporary focused tests covered these operations and priority ordering; the
-two-heap submission and cancellation paths still need integration tests.
+Peek and pop return `NULL` for an empty heap. Submission currently ignores heap
+error returns; diagnostics help identify unexpected broken preconditions, and
+recovery from a partial insertion is not implemented. Temporary focused tests
+covered heap operations and priority ordering; cancellation still needs
+integration tests.
+
+`scheduler_submit` assigns request numbers and snapshots deadlines while
+holding `sim_mtx`, then inserts into both heaps and marks the request pending.
+Focused sequential FIFO tests covered normal, repeated and stopped submissions.
+`has_both_priorities` checks both heap roots under the caller-held `sim_mtx`;
+`both_dongles_available` checks both physical states using one clock reading,
+with the caller responsible for holding the dongle mutexes. Focused tests
+covered priority cases and cooldown boundaries. Grant integration, concurrent
+submission, and first-deadline initialization remain to be designed or tested.
 
 ## Discussed concepts awaiting implementation
 
@@ -442,7 +452,7 @@ Update this only after an item exists and has been tested.
 | Logging | Normal-line logger has a flag for caller-held `sim_mtx` | Ownership paths and basic three-thread logging/stop suppression tested; stress, error handling and monitor path remain |
 | Stop helper | First stop records its reason and broadcasts; a flag describes mutex ownership | Both ownership paths and competing reasons checked; separate waiting-thread broadcast test passed Valgrind |
 | Phase waiting | `request_wait` waits until a monotonic phase deadline or stop, using a realtime condition-variable deadline | User tested normal, zero, already-stopped, and threaded interruption cases; waiter readiness was not synchronized by a handshake |
-| Heap scheduler | Coder request fields and two-slot dongle heap storage declared; comparator corrected | User reports FIFO, EDF, and tie-breaker tests passed; unique sequence assignment and heap operations not implemented |
+| Heap scheduler | Comparator, two-slot heap operations, submission and priority/availability helpers exist | Focused heap, sequential submission and helper tests passed; grant, waiting and concurrent integration remain incomplete |
 | Coder workers | Not implemented | Not started |
 | Burnout monitor | Not implemented | Not started |
 | README/test suite | Not implemented | Not started |

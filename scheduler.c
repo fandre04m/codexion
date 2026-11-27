@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/19 16:02:46 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/27 16:35:21 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/11/27 19:43:24 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,4 +44,29 @@ int	scheduler_submit(t_coder *coder)
 	coder->req_state = PENDING;
 	safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
 	return (0);
+}
+
+t_grant_res	scheduler_grant(t_coder *coder)
+{
+	safe_mutex_handle(&coder->sim->sim_mtx, M_LOCK);
+	if (coder->sim->end_sim)
+	{
+		safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
+		return (GRANT_STOP);
+	}
+	if (!has_both_priorities(coder))
+	{
+		safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
+		return (GRANT_WAIT);
+	}
+	safe_mutex_handle(&coder->left_dongle->dongle_mtx, M_LOCK);
+	safe_mutex_handle(&coder->right_dongle->dongle_mtx, M_LOCK);
+	if (!both_dongles_available(coder))
+	{
+		safe_mutex_handle(&coder->left_dongle->dongle_mtx, M_UNLOCK);
+		safe_mutex_handle(&coder->right_dongle->dongle_mtx, M_UNLOCK);
+		safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
+		return (GRANT_WAIT);
+	}
+	commit_grant(coder);
 }
