@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/26 20:36:32 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/11/27 16:30:21 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -166,6 +166,7 @@ int			heap_remove(t_dongle *dongle, t_coder *coder);
 
 /*------- Scheduler -------*/
 bool		has_priority(t_coder *a, t_coder *b);
+int			scheduler_submit(t_coder *coder);
 
 /*-------- Logging --------*/
 int			log_state(t_coder *coder, char *msg, bool sim_mtx_held);

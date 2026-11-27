@@ -243,12 +243,14 @@ dongles; the declarations and initialization build and clean up safely.
   and tie-breaker tests behaved as expected. FIFO uses request order; EDF uses
   the stored deadline, then sequence and coder ID.
 - [x] Add `scheduler.c` to the Makefile's `SRC` list.
-- [ ] Implement the custom array-backed heap operations needed by the design
-  (including push, peek, pop, and removal/cancellation where required).
-- [ ] Test empty, single-entry, insertion, removal, FIFO, EDF, and equal-deadline
-  cases. Verify priority keys stay unchanged while requests are in the heaps.
+- [x] Implement the two-slot array-backed heap operations: insert, peek, pop,
+  and removal of a specific coder for cancellation.
+- [x] Test empty and single-entry heaps, insertion and removal, FIFO and EDF
+  ordering, equal-deadline tie-breaks, and unchanged keys across heap operations.
+  Temporary focused test harnesses passed; scheduler integration remains untested.
 
-**Checkpoint:** focused heap tests pass before scheduler grants are added.
+**Checkpoint — complete:** focused heap tests passed before scheduler grants
+are added. The scheduler must preserve priority keys throughout a pending request.
 
 #### 4.3 Submit, wait, and grant pairs
 

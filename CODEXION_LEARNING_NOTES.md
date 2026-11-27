@@ -326,6 +326,15 @@ then swap downward with the higher-priority child until the rule holds. The
 scheduler supplies the FIFO/EDF comparison and decides which grants are legal;
 the heap only organizes its entries by priority.
 
+The current two-slot heap provides insert, peek, pop, and removal of a specific
+coder. Insert rejects a full heap or a duplicate coder; removal reports an empty
+heap or a coder that was not found. These checks detect broken scheduler
+preconditions and return an error status while also printing a diagnostic.
+Peek and pop return `NULL` for an empty heap. The scheduler is responsible for
+handling errors, including undoing the first insertion if the second fails.
+Temporary focused tests covered these operations and priority ordering; the
+two-heap submission and cancellation paths still need integration tests.
+
 ## Discussed concepts awaiting implementation
 
 ### 6. Cooldown
