@@ -120,8 +120,9 @@ in later phases where their full prerequisites are initialized and testable.
 
 **Working locking approach:** the state/scheduler mutex protects scheduling
 decisions, coder state, and stop state; its condition variable wakes waiters.
-Pair grants use that mutex, then the needed dongle mutexes in ascending ID
-order. Per-dongle heaps and strict priority for pending requests are the current
+Pair grants use that mutex, then the left and right dongle mutexes. Holding
+`sim_mtx` serializes pair grants; future code taking both dongle locks must
+follow a compatible locking protocol. Per-dongle heaps and strict priority for pending requests are the current
 working direction; validate fairness, unrelated progress, and EDF liveness
 against the subject and evaluation timings as the design develops.
 
@@ -221,8 +222,9 @@ refactoring. Under `sim_mtx`, an eligible `NOT_SUBMITTED` request receives its
 sequence and deadline snapshot, is inserted into both heaps, and becomes
 `PENDING`. The keys remain unchanged while pending. A grant removes both heap
 entries and changes the request to `GRANTED` as one protected decision; release
-eventually returns it to `NOT_SUBMITTED`. Submission must undo partial insertion
-on failure. Never reuse request fields while either heap refers to them.
+eventually returns it to `NOT_SUBMITTED`. Submission currently relies on valid
+heap insertions and does not recover from an unexpected insertion failure.
+Never reuse request fields while either heap refers to them.
 
 On stop, the monitor records the stop and wakes workers. A worker whose request
 is pending cancels its own request under `sim_mtx`: remove it from both heaps,
@@ -260,21 +262,24 @@ are added. The scheduler must preserve priority keys throughout a pending reques
   covered normal submissions, a repeated submission, and stop before submission.
 - [x] Implement and test the priority-in-both-heaps and both-dongles-available
   helpers. Availability tests cover in-use state and cooldown boundaries.
-- [ ] Re-evaluate the grant and compile-start design before continuing the
-  unfinished grant code. Establish deadline coordination, lock ownership,
-  waiting, and cleanup; keep the single-coder case separate.
+- [x] Implement the pair grant: under `sim_mtx`, check stop and priority in
+  both heaps; then lock both distinct dongles, check availability, and, if
+  available, mark both in use, pop both heap entries, and mark the request
+  `GRANTED`. Return `GRANT_STOP`, `GRANT_WAIT`, or `GRANT_OK` and release locks.
+- [x] Test the grant's stop, priority, occupied-dongle, cooldown, and success
+  paths with a focused sequential harness, including mutex release checks.
+  Concurrent worker integration remains untested.
 - [ ] Test submission with concurrent workers and EDF, and verify the request
   keys remain unchanged throughout a pending request. Initialize each coder's
   first `last_comp_start` from the shared simulation start before threads run.
-- [ ] Check that the request heads both heaps, both distinct dongles are free
-  and past cooldown, and the simulation is still running. Coordinate deadline
-  checks with the monitor so an expired coder cannot start a new compile.
-- [ ] Under `sim_mtx` and the relevant dongle mutexes in ascending ID order,
-  remove both heap references, grant both dongles, and mark the request granted
-  as one decision. Wake waiters after relevant state changes.
 - [ ] Design worker condition waits and cooldown timed waits so a blocked worker
   rechecks on changes and an appropriate waiter wakes when cooldown ends even
-  without another event. Establish the clock and timeout limitations.
+  without another event. Establish the clock and timeout limitations, and notify
+  waiters after relevant state changes.
+- [ ] Connect the grant result to the worker: on success, coordinate the
+  compile-start deadline check with the monitor under `sim_mtx`; if stopped or
+  expired before compile starts, release the granted pair. Keep single-coder
+  handling separate.
 - [ ] Test shared-dongle ordering, an unrelated pair progressing while another
   waits, later EDF arrivals, stop while pending, and safe removal from both heaps.
 

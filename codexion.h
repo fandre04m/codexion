@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/27 19:43:16 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/11/30 17:14:11 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -177,7 +177,6 @@ int			scheduler_submit(t_coder *coder);
 bool		has_both_priorities(t_coder *coder);
 bool		both_dongles_available(t_coder *coder);
 t_grant_res	scheduler_grant(t_coder *coder);
-void		commit_grant(t_coder *coder);
 
 /*-------- Logging --------*/
 int			log_state(t_coder *coder, char *msg, bool sim_mtx_held);

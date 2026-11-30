@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/27 18:10:59 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/27 19:41:58 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/11/30 16:52:12 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,13 +30,4 @@ bool	both_dongles_available(t_coder *coder)
 	right = (!coder->right_dongle->in_use
 			&& current_ms >= coder->right_dongle->ready_at);
 	return (left && right);
-}
-
-void	commit_grant(t_coder *coder)
-{
-	coder->left_dongle->in_use = true;
-	coder->right_dongle->in_use = true;
-	heap_pop(coder->left_dongle);
-	heap_pop(coder->right_dongle);
-	coder->req_state = GRANTED;
 }

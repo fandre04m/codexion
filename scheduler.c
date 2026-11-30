@@ -6,22 +6,11 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/19 16:02:46 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/27 19:43:24 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/11/30 17:13:51 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
-
-bool	has_priority(t_coder *a, t_coder *b)
-{
-	if (strcmp(a->sim->scheduler, "fifo") == 0)
-		return (a->req_number < b->req_number);
-	if (a->deadline != b->deadline)
-		return (a->deadline < b->deadline);
-	if (a->req_number != b->req_number)
-		return (a->req_number < b->req_number);
-	return (a->coder_id < b->coder_id);
-}
 
 int	scheduler_submit(t_coder *coder)
 {
@@ -46,27 +35,39 @@ int	scheduler_submit(t_coder *coder)
 	return (0);
 }
 
-t_grant_res	scheduler_grant(t_coder *coder)
+static bool	grant_dongles(t_coder *coder)
 {
-	safe_mutex_handle(&coder->sim->sim_mtx, M_LOCK);
-	if (coder->sim->end_sim)
-	{
-		safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
-		return (GRANT_STOP);
-	}
-	if (!has_both_priorities(coder))
-	{
-		safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
-		return (GRANT_WAIT);
-	}
+	bool	available;
+
 	safe_mutex_handle(&coder->left_dongle->dongle_mtx, M_LOCK);
 	safe_mutex_handle(&coder->right_dongle->dongle_mtx, M_LOCK);
-	if (!both_dongles_available(coder))
+	available = both_dongles_available(coder);
+	if (available)
 	{
-		safe_mutex_handle(&coder->left_dongle->dongle_mtx, M_UNLOCK);
-		safe_mutex_handle(&coder->right_dongle->dongle_mtx, M_UNLOCK);
-		safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
-		return (GRANT_WAIT);
+		coder->left_dongle->in_use = true;
+		coder->right_dongle->in_use = true;
+		heap_pop(coder->left_dongle);
+		heap_pop(coder->right_dongle);
+		coder->req_state = GRANTED;
 	}
-	commit_grant(coder);
+	safe_mutex_handle(&coder->left_dongle->dongle_mtx, M_UNLOCK);
+	safe_mutex_handle(&coder->right_dongle->dongle_mtx, M_UNLOCK);
+	return (available);
+}
+
+t_grant_res	scheduler_grant(t_coder *coder)
+{
+	t_grant_res	res;
+
+	safe_mutex_handle(&coder->sim->sim_mtx, M_LOCK);
+	if (coder->sim->end_sim)
+		res = GRANT_STOP;
+	else if (!has_both_priorities(coder))
+		res = GRANT_WAIT;
+	else if (grant_dongles(coder))
+		res = GRANT_OK;
+	else
+		res = GRANT_WAIT;
+	safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
+	return (res);
 }
