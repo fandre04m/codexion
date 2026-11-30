@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   phase_wait.c                                       :+:      :+:    :+:   */
+/*   waits.c                                            :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/18 12:22:10 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/18 12:22:10 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/11/30 20:00:42 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -62,4 +62,8 @@ bool	request_wait(t_sim *sim, long long to_wait)
 		phase_finished = true;
 	safe_mutex_handle(&sim->sim_mtx, M_UNLOCK);
 	return (phase_finished);
+}
+
+void	scheduler_wait(t_coder *coder)
+{
 }

@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/19 16:02:46 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/30 17:13:51 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/11/30 19:59:43 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -59,15 +59,21 @@ t_grant_res	scheduler_grant(t_coder *coder)
 {
 	t_grant_res	res;
 
+	res = GRANT_WAIT;
 	safe_mutex_handle(&coder->sim->sim_mtx, M_LOCK);
-	if (coder->sim->end_sim)
-		res = GRANT_STOP;
-	else if (!has_both_priorities(coder))
-		res = GRANT_WAIT;
-	else if (grant_dongles(coder))
-		res = GRANT_OK;
-	else
-		res = GRANT_WAIT;
+	while (res == GRANT_WAIT)
+	{
+		if (coder->sim->end_sim)
+			res = GRANT_STOP;
+		else if (!has_both_priorities(coder))
+			res = GRANT_WAIT;
+		else if (grant_dongles(coder))
+			res = GRANT_OK;
+		else
+			res = GRANT_WAIT;
+		if (res == GRANT_WAIT)
+			scheduler_wait(coder);
+	}
 	safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
 	return (res);
 }
