@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/30 20:01:13 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/01 18:32:35 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -157,6 +157,7 @@ int			init_data(t_sim *sim);
 
 /*------- Handlers --------*/
 int			safe_mutex_handle(t_mtx *mutex, t_mutex_op op);
+int			safe_double_mtx(t_coder *coder, t_mutex_op op);
 int			safe_cond_handle(t_cond *cond, t_cond_op op);
 int			safe_cond_wait(t_cond *cond, t_mtx *mutex);
 int			safe_cond_timedwait(t_cond *cond, t_mtx *mutex,

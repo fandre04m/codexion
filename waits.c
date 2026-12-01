@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/18 12:22:10 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/30 20:00:42 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/01 18:39:00 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -66,4 +66,18 @@ bool	request_wait(t_sim *sim, long long to_wait)
 
 void	scheduler_wait(t_coder *coder)
 {
+	bool		in_use;
+	long long	left_ready;
+	long long	right_ready;
+
+	if (!has_both_priorities(coder))
+	{
+		safe_cond_wait(&coder->sim->state_changed, &coder->sim->sim_mtx);
+		return ;
+	}
+	safe_double_mtx(coder, M_LOCK);
+	in_use = coder->left_dongle->in_use || coder->right_dongle->in_use;
+	left_ready = coder->left_dongle->ready_at;
+	right_ready = coder->right_dongle->ready_at;
+	safe_double_mtx(coder, M_UNLOCK);
 }

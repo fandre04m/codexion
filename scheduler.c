@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/19 16:02:46 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/30 19:59:43 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/01 18:36:01 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,8 +39,7 @@ static bool	grant_dongles(t_coder *coder)
 {
 	bool	available;
 
-	safe_mutex_handle(&coder->left_dongle->dongle_mtx, M_LOCK);
-	safe_mutex_handle(&coder->right_dongle->dongle_mtx, M_LOCK);
+	safe_double_mtx(coder, M_LOCK);
 	available = both_dongles_available(coder);
 	if (available)
 	{
@@ -50,8 +49,7 @@ static bool	grant_dongles(t_coder *coder)
 		heap_pop(coder->right_dongle);
 		coder->req_state = GRANTED;
 	}
-	safe_mutex_handle(&coder->left_dongle->dongle_mtx, M_UNLOCK);
-	safe_mutex_handle(&coder->right_dongle->dongle_mtx, M_UNLOCK);
+	safe_double_mtx(coder, M_UNLOCK);
 	return (available);
 }
 
