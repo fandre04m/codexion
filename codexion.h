@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/01 18:32:35 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/01 18:49:52 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -182,8 +182,8 @@ t_grant_res	scheduler_grant(t_coder *coder);
 /*-------- Logging --------*/
 int			log_state(t_coder *coder, char *msg, bool sim_mtx_held);
 
-/*-------- Waiters --------*/
-bool		request_wait(t_sim *sim, long long to_wait);
+/*--------- Waits ---------*/
+bool		request_phase_wait(t_sim *sim, long long to_wait);
 void		scheduler_wait(t_coder *coder);
 
 /*------- Stoppers --------*/
