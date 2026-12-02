@@ -282,8 +282,9 @@ The agreed request states are `NOT_SUBMITTED`, `PENDING`, and `GRANTED`:
 The worker calls the scheduler for its first compile and after refactoring; the
 scheduler does not need to scan for unsubmitted requests. Under `sim_mtx`,
 submission checks eligibility, assigns the sequence and deadline snapshot,
-inserts the request in both heaps, and marks it `PENDING`. A partial insertion
-must be undone if submission fails.
+inserts the request in both heaps, and marks it `PENDING`. Submission relies on
+valid heap insertions; unexpected insertion failures are reported by heap
+diagnostics, but partial-insertion recovery is not implemented.
 
 `PENDING` means the request is in both heaps; a protected atomic pair grant
 removes both references and marks it `GRANTED`. After release, it can return to
@@ -303,7 +304,28 @@ remain open; the one-coder case is separate.
 There is no separate scheduler thread in this design. Workers execute shared
 scheduler code and wait on `state_changed` when blocked. A broadcast prompts
 them to recheck; a cooldown may require a timed wake-up even if nobody else
-signals. The exact wake-up and deadline rules still need design and tests.
+signals. The compile-start deadline coordination remains to be implemented.
+
+`scheduler_grant` holds `sim_mtx` while it checks and retries. When it cannot
+grant, `scheduler_wait` is called with that mutex held: the condition wait
+releases it while sleeping and reacquires it before returning. Without priority,
+or when either dongle is in use, it waits for notification. Otherwise, it
+snapshots both cooldown times under the dongle mutexes, releases those mutexes,
+and waits until the earliest future cooldown or a notification. If neither
+cooldown remains, it returns immediately. Every wake leads to a fresh check;
+a notification does not itself grant anything.
+
+The phase wait has a different purpose: `request_phase_wait` manages `sim_mtx`
+itself and continues waiting until its phase duration ends or stop is recorded.
+Both helpers use a realtime absolute condition-wait deadline calculated from a
+monotonic remaining duration; realtime clock adjustments can affect the wait.
+
+Notifications must accompany changes that can unblock waiters, coordinated with
+`sim_mtx` so the change cannot fall between a failed check and waiting. Granting
+or cancelling requests can change heap priority; releasing dongles changes
+availability. `record_stop` already broadcasts. Submission itself cannot make
+an existing pending request gain priority, so it needs no notification for that
+purpose. Heap helpers remain focused on heap operations; callers manage wake-ups.
 
 Fairness applies when requests share a dongle. Coders needing separate pairs
 may both proceed. Under our working policy, a lower-priority request cannot
@@ -342,8 +364,9 @@ Focused sequential FIFO tests covered normal, repeated and stopped submissions.
 `has_both_priorities` checks both heap roots under the caller-held `sim_mtx`;
 `both_dongles_available` checks both physical states using one clock reading,
 with the caller responsible for holding the dongle mutexes. Focused tests
-covered priority cases and cooldown boundaries. Grant integration, concurrent
-submission, and first-deadline initialization remain to be designed or tested.
+covered priority cases and cooldown boundaries. The grant and scheduler wait
+are implemented, but concurrent integration and first-deadline initialization
+remain to be completed or tested.
 
 ## Discussed concepts awaiting implementation
 
@@ -451,8 +474,8 @@ Update this only after an item exists and has been tested.
 | Initialization/cleanup | Simulation objects tracked by stage; dongle mutexes tracked by count; coder fields and circular references initialized | Simulated initialization failures cleaned up; user reports normal coder-initialization retest had no errors or leaks |
 | Logging | Normal-line logger has a flag for caller-held `sim_mtx` | Ownership paths and basic three-thread logging/stop suppression tested; stress, error handling and monitor path remain |
 | Stop helper | First stop records its reason and broadcasts; a flag describes mutex ownership | Both ownership paths and competing reasons checked; separate waiting-thread broadcast test passed Valgrind |
-| Phase waiting | `request_wait` waits until a monotonic phase deadline or stop, using a realtime condition-variable deadline | User tested normal, zero, already-stopped, and threaded interruption cases; waiter readiness was not synchronized by a handshake |
-| Heap scheduler | Comparator, two-slot heap operations, submission and priority/availability helpers exist | Focused heap, sequential submission and helper tests passed; grant, waiting and concurrent integration remain incomplete |
+| Phase waiting | `request_phase_wait` waits until a monotonic phase deadline or stop, using a realtime condition-variable deadline | User tested normal, zero, already-stopped, and threaded interruption cases; waiter readiness was not synchronized by a handshake |
+| Heap scheduler | Comparator, heap operations, submission, pair grant and wait/retry flow exist | Focused heap, sequential submission, grant and simulated-wait tests passed; notifications and concurrent integration remain incomplete |
 | Coder workers | Not implemented | Not started |
 | Burnout monitor | Not implemented | Not started |
 | README/test suite | Not implemented | Not started |

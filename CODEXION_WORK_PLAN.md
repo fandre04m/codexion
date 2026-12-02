@@ -265,17 +265,24 @@ are added. The scheduler must preserve priority keys throughout a pending reques
 - [x] Implement the pair grant: under `sim_mtx`, check stop and priority in
   both heaps; then lock both distinct dongles, check availability, and, if
   available, mark both in use, pop both heap entries, and mark the request
-  `GRANTED`. Return `GRANT_STOP`, `GRANT_WAIT`, or `GRANT_OK` and release locks.
+  `GRANTED`. The grant loop uses `GRANT_WAIT` internally, retries after a wait,
+  and returns `GRANT_STOP` or `GRANT_OK` after releasing the locks.
 - [x] Test the grant's stop, priority, occupied-dongle, cooldown, and success
   paths with a focused sequential harness, including mutex release checks.
   Concurrent worker integration remains untested.
 - [ ] Test submission with concurrent workers and EDF, and verify the request
   keys remain unchanged throughout a pending request. Initialize each coder's
   first `last_comp_start` from the shared simulation start before threads run.
-- [ ] Design worker condition waits and cooldown timed waits so a blocked worker
-  rechecks on changes and an appropriate waiter wakes when cooldown ends even
-  without another event. Establish the clock and timeout limitations, and notify
-  waiters after relevant state changes.
+- [x] Implement the scheduler wait and retry flow. With `sim_mtx` held, wait
+  for a notification if priority is missing or a dongle is in use; otherwise
+  wait until the earliest future cooldown or a notification, and recheck.
+  Focused simulated-wait tests covered the branches and cooldown selection.
+- [ ] Add notifications for scheduler changes that can unblock waiters,
+  including grant/removal of heap entries and dongle release. Coordinate state
+  changes and notifications under `sim_mtx`; `record_stop` already broadcasts.
+  Test real threaded wake-ups, cooldown timeouts, and missed-signal prevention.
+  The timed wait converts a monotonic remaining duration to a realtime absolute
+  deadline; account for realtime clock changes in its limitations.
 - [ ] Connect the grant result to the worker: on success, coordinate the
   compile-start deadline check with the monitor under `sim_mtx`; if stopped or
   expired before compile starts, release the granted pair. Keep single-coder
