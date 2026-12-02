@@ -6,13 +6,14 @@
 > Use `CODEXION_LEARNING_NOTES.md` alongside this plan for plain-language
 > explanations and the implementation journal.
 
-## Current snapshot — 2026-11-20
+## Current snapshot — 2026-12-02
 
 The current program parses arguments, initializes the simulation and its
 coders and dongles, then cleans up and exits. It has a monotonic millisecond
-helper, logger, stop helper, and interruptible phase wait, but does not start
-the simulation threads. The next step is Phase 4: design and develop the
-scheduler. An example invocation is:
+helper, logger, stop helper, interruptible waits, heap scheduler, pair release,
+and a single-coder helper. Focused helper and threaded scheduler tests passed;
+`main` does not start simulation threads. The next phase is worker and monitor
+integration, including initialization of coder deadlines. An example invocation is:
 
 ```sh
 ./codexion 5 800 100 100 100 5 50 fifo
@@ -32,13 +33,13 @@ update.
 | Robust argument validation | Partial | Negative, malformed, overflow, zero coders, and bad schedulers are rejected. Other numeric fields currently accept zero; decide whether that is the intended policy. |
 | Simulation data ownership | Partial | Arrays and elements are initialized and freed; `main` checks initialization. Thread ownership and joins remain. |
 | One thread per coder | Missing | No worker entry point or thread creation in the flow. |
-| Separate burnout monitor | Missing | No monitor, deadline tracking, or coordinated stop exists. |
-| Two-dongle acquisition / one-coder case | Missing | Dongle pointers and individual state exist only as unused fields. |
-| Mandatory cooldown | Missing | `ready_at` is initialized to zero but is not updated on release, checked, or waited on. |
-| FIFO and EDF arbitration with custom heap | Missing | Scheduler name is parsed, but no queue/heap, request sequence, EDF key, or deterministic tie-breaker exists. |
-| Deadlock / starvation prevention | Missing | No acquisition protocol exists yet. |
-| Serialized exact state logs | Partial | The normal-line logger passed a single-thread formatting, elapsed-time, and stop-suppression test; concurrency, monitor, and error handling remain incomplete. |
-| Stop on death or all required compiles | Missing | `end_sim` and its reason are initialized, but no runtime stop protocol exists. |
+| Separate burnout monitor | Missing | Deadline and stop fields exist; no monitor or compile-start coordination is implemented. |
+| Two-dongle acquisition / one-coder case | Partial | Pair grant/release and the single-coder helper have focused tests; worker and monitor integration is missing. |
+| Mandatory cooldown | Partial | Release and scheduler waits handle `ready_at`; focused threaded tests passed, full simulation remains untested. |
+| FIFO and EDF arbitration with custom heap | Partial | Heap and scheduler helpers are implemented and have focused tests; full fairness and liveness remain unverified. |
+| Deadlock / starvation prevention | Partial | Pair decisions use a shared lock and focused tests passed; end-to-end liveness remains unverified. |
+| Serialized exact state logs | Partial | Normal logger and basic concurrent stop suppression tested; burnout path and full action ordering remain incomplete. |
+| Stop on death or all required compiles | Partial | `record_stop` records and broadcasts a first stop; monitor and completion decisions are missing. |
 | Cleanup and partial-init safety | Partial | Stage/count-based cleanup covers current resources; recorded injected failure tests passed. Thread joins and their failure paths remain. |
 | README required content | Missing | It has the required opening line and base headings, but Description is empty; usage, blocking cases, and synchronization sections are absent/incomplete. |
 
@@ -59,9 +60,9 @@ explanation makes sense.
   protects stop state, coder deadlines/completion state, the finished-coder
   count, scheduler heap/requests/grants, and any reservations. Each dongle mutex
   protects its own `in_use` and `ready_at` physical state. Parsed settings are
-  immutable after startup and need no mutex. Scheduler actions lock state
-  first, then their dongles in ascending ID order; no code takes those locks
-  in reverse order.
+  immutable after startup and need no mutex. Scheduler pair actions lock state
+  first, then the left and right dongles; pair actions are serialized by the
+  state lock and must not take it while holding a dongle mutex.
 - [x] **Mutexes.** Confirmed the basic rule: lock before examining or changing
   the data it protects; unlock immediately after the related decision is
   complete. A mutex is a key to a tiny shared notebook, not a general-purpose
@@ -299,14 +300,15 @@ the full worker and monitor integration remains Phase 5.
 
 - [x] Implement release of both granted dongles: set `ready_at` from release
   time plus cooldown, update request state, and notify waiters under `sim_mtx`.
-- [ ] Test release with zero and nonzero cooldown and ensure no early reuse.
-  Threaded tests passed ordinary zero/nonzero cooldown cases, but a controlled
-  dongle-mutex contention test found `ready_at` is calculated before acquiring
-  the dongle locks and can therefore expire too early. Move the time reading
-  after acquiring both dongle mutexes, then retest.
-- [ ] Design the evaluation's single-coder exception: take and log the sole
-  dongle, never treat it as a pair or lock it twice, then wait for monitor
-  burnout and clean up. Verify the final behavior during Phase 5 integration.
+- [x] Test release with zero and nonzero cooldown and ensure no early reuse in
+  focused cases. Real-thread tests passed, including a dongle-mutex contention
+  case after moving the time reading inside both dongle locks. Full worker
+  integration and broader timing coverage remain open.
+- [x] Implement the single-coder helper: mark and log the sole dongle, then
+  wait for stop without using the pair scheduler. Focused threaded tests covered
+  an unrelated broadcast, stop wake-up, and stop before entry.
+- [ ] Integrate the single-coder helper with the worker and monitor in Phase 5;
+  verify the sole-dongle log, timely burnout, shutdown, and cleanup.
 
 **Exit checkpoint:** focused tests demonstrate FIFO/EDF priority, deterministic
 ties, unrelated progress, correct atomic grants, cancellation, and cooldown.
@@ -347,7 +349,7 @@ without hanging.
 - [ ] Review error handling across the project before evaluation, including
   clock, pthread, allocation, output, propagation, shutdown, and cleanup paths.
   In particular, review callers of `current_time_ms()` that do not check `-1`,
-  and how a realtime-clock failure in `request_wait()` reaches the simulation.
+  and how a realtime-clock failure in `request_phase_wait()` reaches the simulation.
 - [ ] Update `README.md` in English with a real Description, exact build/run
   syntax, an example for each scheduler, and accurate Resources/AI disclosure.
 - [ ] Add the required **Blocking cases handled** section: deadlock/Coffman

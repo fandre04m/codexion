@@ -9,10 +9,12 @@ Only record implementation details here after the code works and has been tested
 
 ## Current project state
 
-The program parses eight arguments, allocates coder/dongle arrays, initializes
-simulation-wide synchronization objects, dongles, and coder elements, and has
-a monotonic time helper. It cleans up current resources but does not yet create
-threads, schedule dongles, log state messages, or monitor burnout.
+The program parses eight arguments, initializes the simulation and its coder
+and dongle arrays, records a start timestamp, and cleans up. Tested helpers exist
+for logging, stop handling, phase waits, heap scheduling, pair release, and the
+single-coder wait. `main` does not yet start coder or monitor threads or run
+those helpers as a complete simulation. Coder deadlines are initialized to
+zero; they still need to be initialized from the shared start time.
 
 ## Vocabulary
 
@@ -43,13 +45,13 @@ The rule is not “lock everything.” Identify shared data and give it a clear 
 
 | Shared information | Protection rule | Status |
 | --- | --- | --- |
-| dongle.in_use | Hold the dongle mutex while reading/changing it | Understood; not coded |
-| dongle.ready_at | Hold the dongle mutex while reading/changing it | Understood; not coded |
-| Stop state (`end_sim`, reason) | Hold the simulation-state mutex | Understood; not coded |
-| Coder deadline / completed-compiles / finished flag | Hold the simulation-state mutex | Understood; not coded |
-| Number of finished coders | Hold the simulation-state mutex | Understood; not coded |
-| Scheduler heap, requests, grants, any reservations | Hold the simulation-state mutex | Understood; not coded |
-| One complete output line | Hold the output mutex | Understood; not coded |
+| dongle.in_use | Hold the dongle mutex while reading/changing it | Used by grant, release and single-coder helpers |
+| dongle.ready_at | Hold the dongle mutex while reading/changing it | Used by grant, release and scheduler wait |
+| Stop state (`end_sim`, reason) | Hold the simulation-state mutex | Stop and normal logging helpers implemented |
+| Coder deadline / completed-compiles / finished flag | Hold the simulation-state mutex | Request deadline snapshot implemented; worker/monitor updates pending |
+| Number of finished coders | Hold the simulation-state mutex | Declared; completion logic pending |
+| Scheduler heap, requests and grants | Hold the simulation-state mutex | Submission, grant and cleanup helpers implemented |
+| One complete output line | Hold the output mutex | Normal logger implemented; burnout path pending |
 
 Parsed configuration (`time_compile`, scheduler choice, and similar values)
 is written before threads exist and never changes, so it needs no mutex.
@@ -62,14 +64,16 @@ The scheduler mutex and dongle mutexes have different jobs:
 In the current header, these are named `sim_mtx` and `dongle_mtx`;
 `output_mtx` is for serialized output and `state_changed` is the shared
 condition variable. These objects and the per-dongle mutexes are initialized
-and cleaned up. Runtime locking and waking behaviour remain to be implemented
-and tested; initialization happens before any threads exist.
+and cleaned up. Several helpers use them and have focused tests; full worker
+and monitor integration remains to be implemented. Initialization happens
+before any threads exist.
 
-For a pair assignment, the scheduler takes the state mutex first, then locks
-the two required dongles in ascending ID order. It checks entitlement,
-priority, cooldown, and physical availability, then updates both dongles
-before releasing either decision. No code may acquire these locks in the
-opposite direction (dongle first, then state), because that could deadlock.
+For a pair assignment, the scheduler takes `sim_mtx`, checks priority, then
+locks the left and right dongles to check availability and update both. The
+shared `sim_mtx` serializes pair grants, so ascending dongle ID is not needed
+between grant paths. Release and scheduler wait also take `sim_mtx` before
+the dongle mutexes. Future paths must follow a compatible locking protocol;
+acquiring `sim_mtx` while holding a dongle mutex could deadlock.
 
 ## 2. Mutexes
 
@@ -92,7 +96,8 @@ Rules:
 - The thread that locks a mutex also unlocks it.
 - Do not hold a resource mutex while compiling, debugging, refactoring, printing, or sleeping.
 - Do not return through an error path while holding a mutex.
-- If two mutexes must be held together, acquire them in one consistent order.
+- Follow the shared lock hierarchy. Pair paths use `sim_mtx` before the dongle
+  mutexes; this serializes their left-then-right locking.
 
 The existing safe_mutex_handle wrapper reports pthread mutex errors; it does not change these mutex rules.
 
@@ -191,7 +196,12 @@ gettimeofday is the permitted calendar/wall-clock option. It is acceptable, but 
     deadline   = last_compile_start + time_to_burnout
     ready_at   = release_time + dongle_cooldown
 
-At the start, every coder's first deadline is based on start_time. When a coder receives both dongles and is truly about to compile, record last_compile_start immediately before logging “is compiling.”
+The intended first deadline is based on the common start time. Currently
+`main` records `sim_start_time` after initialization, but each coder's
+`last_comp_start` and `deadline` remain zero. Before threads run, initialize
+the first compile-start reference from the shared start. When a coder receives
+both dongles and is truly about to compile, record `last_comp_start` immediately
+before logging “is compiling.” The worker/monitor coordination is not yet coded.
 
 At a deadline, the monitor and worker must not make contradictory decisions.
 The worker must check the current deadline under the shared lock before
@@ -259,18 +269,18 @@ Each waiter has a scheduler request.
 - Equal EDF deadline: request sequence, then coder ID.
 
 FIFO does not compare deadlines. Equal FIFO sequence numbers make neither
-request outrank the other with the current comparator, so submission must
-assign a unique sequence to each request under `sim_mtx` and avoid overflowing
-the counter. That submission logic has not yet been implemented.
+request outrank the other with the current comparator. Submission assigns and
+increments the request sequence under `sim_mtx`; it has no overflow guard, in
+line with the project's realistic test ranges.
 
 A coder stores its reusable request fields directly in `t_coder`: `req_number`,
-`deadline`, and `req_state`. On submission, it will receive an arrival order
+`deadline`, and `req_state`. On submission, it receives an arrival order
 and a burnout-deadline snapshot calculated from protected `last_comp_start`
 plus `time_burnout`. Each required dongle's heap stores a pointer to that same
 coder. The coder must remain valid and its comparison keys unchanged until both
 heap entries are removed.
 
-Each dongle has an embedded two-slot `wait_heap` and a `count` initialized to
+Each dongle has an embedded two-slot `wait_heap` and a `coder_count` initialized to
 zero. Its at-most-two neighboring coders can each have one pending request;
 empty slots need not be read. This storage needs no separate allocation. The
 one-coder path remains special.
@@ -290,16 +300,17 @@ diagnostics, but partial-insertion recovery is not implemented.
 removes both references and marks it `GRANTED`. After release, it can return to
 `NOT_SUBMITTED` and later be reused. On stop, a worker with a pending request
 removes it from both heaps under `sim_mtx` before returning it to
-`NOT_SUBMITTED`; affected waiters are notified as appropriate. The monitor sets
-stop and wakes workers. If the request was already granted, the worker releases
-its dongles instead of cancelling heap entries. Error paths after submission
-need the same cleanup. These rules remain to be implemented and tested.
+`NOT_SUBMITTED`. `record_stop` already broadcasts, so stop-only cleanup does not
+need a second notification. If the request was already granted, the worker
+releases its dongles instead of cancelling heap entries. `clean_request` and
+`release_dongles` exist and have focused tests; workers do not call them yet.
 
 The stop check and grant must share the `sim_mtx` critical section. Checking
 `end_sim` alone is not enough when the monitor is delayed: coordinate a
 deadline check with the actual compile-start decision as well. The monitor
-alone declares and logs burnout. Exact wake-up and grant-to-compile details
-remain open; the one-coder case is separate.
+alone declares and logs burnout. What happens when a worker sees an expired
+deadline before the monitor records stop remains open; the one-coder case is
+separate.
 
 There is no separate scheduler thread in this design. Workers execute shared
 scheduler code and wait on `state_changed` when blocked. A broadcast prompts
@@ -322,10 +333,11 @@ monotonic remaining duration; realtime clock adjustments can affect the wait.
 
 Notifications must accompany changes that can unblock waiters, coordinated with
 `sim_mtx` so the change cannot fall between a failed check and waiting. Granting
-or cancelling requests can change heap priority; releasing dongles changes
-availability. `record_stop` already broadcasts. Submission itself cannot make
-an existing pending request gain priority, so it needs no notification for that
-purpose. Heap helpers remain focused on heap operations; callers manage wake-ups.
+requests can change heap priority; releasing dongles changes availability. Both
+paths broadcast, as does `record_stop`. Stop-only cancellation does not need an
+extra broadcast; cancellation during a running simulation would need one.
+Submission cannot make an existing pending request gain priority, so it needs
+no notification for that purpose. Heap helpers do not send notifications.
 
 Fairness applies when requests share a dongle. Coders needing separate pairs
 may both proceed. Under our working policy, a lower-priority request cannot
@@ -360,15 +372,17 @@ integration tests.
 
 `scheduler_submit` assigns request numbers and snapshots deadlines while
 holding `sim_mtx`, then inserts into both heaps and marks the request pending.
-Focused sequential FIFO tests covered normal, repeated and stopped submissions.
+Focused sequential FIFO tests covered normal, repeated and stopped submissions;
+a focused real-thread test also covered concurrent EDF submissions.
 `has_both_priorities` checks both heap roots under the caller-held `sim_mtx`;
 `both_dongles_available` checks both physical states using one clock reading,
 with the caller responsible for holding the dongle mutexes. Focused tests
 covered priority cases and cooldown boundaries. The grant and scheduler wait
-are implemented, but concurrent integration and first-deadline initialization
-remain to be completed or tested.
+are implemented. Focused threaded tests covered FIFO and EDF contention,
+unrelated progress, release and cooldown wake-ups, and stop cleanup; full worker
+and monitor integration and first-deadline initialization remain open.
 
-## Discussed concepts awaiting implementation
+## Further concepts and integration
 
 ### 6. Cooldown
 
@@ -386,10 +400,11 @@ Treat the related values as independent:
 | ready_at | The earliest time cooldown permits assignment. |
 An explicit reservation, if chosen later, would not cancel cooldown.
 
-On release, protected code clears `in_use`, calculates `ready_at`, then notifies
-the scheduler. The notification does not bypass cooldown. A timed wait can
-sleep until the nearest `ready_at`, or wake sooner after a new request, release,
-or stop event.
+On release, protected code calculates `ready_at` while both dongle mutexes are
+held, clears `in_use`, then broadcasts the state change. The notification does
+not bypass cooldown. A timed wait can sleep until the nearest future `ready_at`,
+or wake sooner after another broadcast or stop event. Submission alone does not
+currently broadcast.
 
 Later tests will infer release time from compile end and check that no following
 acquisition occurs before compile_start + time_to_compile + cooldown.
@@ -435,8 +450,8 @@ The simulation-state mutex protects both values. The first valid thread to set
 `end_sim` wins; later threads see it is already true and leave the original
 reason unchanged.
 
-The `stop_handler` helper accepts a stop reason and, under `sim_mtx`, records
-the first stop and broadcasts `state_changed`. Like the logger, it will have a
+The `record_stop` helper accepts a stop reason and, under `sim_mtx`, records
+the first stop and broadcasts `state_changed`. Like the logger, it has a
 flag describing whether its caller already holds the mutex. It returns `true`
 when it recorded the stop and `false` when the simulation was already stopped.
 Callers should request an actual stop reason, not `STOP_NONE`.
@@ -470,12 +485,13 @@ Update this only after an item exists and has been tested.
 | Argument parser | Eight arguments, numeric validation, FIFO/EDF validation | Built; valid/invalid examples checked |
 | Initial allocation | Coder/dongle arrays allocated and freed | Normal runs and both injected allocation failures passed Valgrind |
 | Time helpers | `current_time_ms` reads the monotonic clock and returns milliseconds, or `-1` on error; callers calculate elapsed time by subtraction | User checked elapsed time; failure path not injected |
-| Shared-state declarations | Known state, mutexes, and condition variable declared in the structs | Project builds; runtime synchronization behaviour not yet implemented |
+| Shared-state declarations | Known state, mutexes, and condition variable declared in the structs | Helpers use and test synchronization; full worker/monitor behavior remains |
 | Initialization/cleanup | Simulation objects tracked by stage; dongle mutexes tracked by count; coder fields and circular references initialized | Simulated initialization failures cleaned up; user reports normal coder-initialization retest had no errors or leaks |
 | Logging | Normal-line logger has a flag for caller-held `sim_mtx` | Ownership paths and basic three-thread logging/stop suppression tested; stress, error handling and monitor path remain |
 | Stop helper | First stop records its reason and broadcasts; a flag describes mutex ownership | Both ownership paths and competing reasons checked; separate waiting-thread broadcast test passed Valgrind |
 | Phase waiting | `request_phase_wait` waits until a monotonic phase deadline or stop, using a realtime condition-variable deadline | User tested normal, zero, already-stopped, and threaded interruption cases; waiter readiness was not synchronized by a handshake |
-| Heap scheduler | Comparator, heap operations, submission, pair grant and wait/retry flow exist | Focused heap, sequential submission, grant and simulated-wait tests passed; notifications and concurrent integration remain incomplete |
+| Heap scheduler | Comparator, heap operations, submission, pair grant, release and wait/retry flow exist | Focused heap and threaded scheduler tests passed; full worker and monitor integration remain incomplete |
+| Single-coder path | `single_coder` marks and logs the sole dongle and waits for stop without using a pair request | Focused thread tests covered unrelated wake-up, stop wake-up, and already-stopped entry; worker and monitor integration remain |
 | Coder workers | Not implemented | Not started |
 | Burnout monitor | Not implemented | Not started |
 | README/test suite | Not implemented | Not started |

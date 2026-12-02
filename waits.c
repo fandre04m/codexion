@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/18 12:22:10 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/02 14:51:03 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/02 18:37:36 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -112,5 +112,4 @@ void	scheduler_wait(t_coder *coder)
 		return ;
 	else
 		cooldown_wait(coder->sim, left_ready, right_ready);
-	return ;
 }
