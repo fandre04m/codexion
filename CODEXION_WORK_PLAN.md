@@ -285,8 +285,12 @@ are added. The scheduler must preserve priority keys throughout a pending reques
 - [ ] Test real threaded wake-ups, cooldown timeouts, and missed-signal prevention.
   The timed wait converts a monotonic remaining duration to a realtime absolute
   deadline; account for realtime clock changes in its limitations.
+  Focused real-thread tests passed for release wake-up, cooldown wake-up, and
+  stop wake-up, with controlled waiter handshakes; broader integration remains.
 - [ ] Test shared-dongle ordering, an unrelated pair progressing while another
   waits, later EDF arrivals, stop while pending, and safe removal from both heaps.
+  Focused FIFO, later EDF arrival, unrelated-pair, concurrent EDF submission,
+  and stopped-pending cleanup cases passed; broader coverage remains.
 
 **Checkpoint:** focused scheduler tests show correct grants and no stuck waiters;
 the full worker and monitor integration remains Phase 5.
@@ -296,6 +300,10 @@ the full worker and monitor integration remains Phase 5.
 - [x] Implement release of both granted dongles: set `ready_at` from release
   time plus cooldown, update request state, and notify waiters under `sim_mtx`.
 - [ ] Test release with zero and nonzero cooldown and ensure no early reuse.
+  Threaded tests passed ordinary zero/nonzero cooldown cases, but a controlled
+  dongle-mutex contention test found `ready_at` is calculated before acquiring
+  the dongle locks and can therefore expire too early. Move the time reading
+  after acquiring both dongle mutexes, then retest.
 - [ ] Design the evaluation's single-coder exception: take and log the sole
   dongle, never treat it as a pair or lock it twice, then wait for monitor
   burnout and clean up. Verify the final behavior during Phase 5 integration.

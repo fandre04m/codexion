@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/19 16:02:46 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/02 15:34:08 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/02 16:17:17 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -84,8 +84,8 @@ void	release_dongles(t_coder *coder)
 	long long	ready_at;
 
 	safe_mutex_handle(&coder->sim->sim_mtx, M_LOCK);
-	ready_at = current_time_ms() + coder->sim->dongle_cooldown;
 	safe_double_mtx(coder, M_LOCK);
+	ready_at = current_time_ms() + coder->sim->dongle_cooldown;
 	coder->left_dongle->in_use = false;
 	coder->right_dongle->in_use = false;
 	coder->left_dongle->ready_at = ready_at;
