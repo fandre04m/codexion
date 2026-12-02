@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/19 16:02:46 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/01 18:36:01 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/02 15:34:08 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -66,7 +66,10 @@ t_grant_res	scheduler_grant(t_coder *coder)
 		else if (!has_both_priorities(coder))
 			res = GRANT_WAIT;
 		else if (grant_dongles(coder))
+		{
 			res = GRANT_OK;
+			safe_cond_handle(&coder->sim->state_changed, C_BROADCAST);
+		}
 		else
 			res = GRANT_WAIT;
 		if (res == GRANT_WAIT)
@@ -74,4 +77,21 @@ t_grant_res	scheduler_grant(t_coder *coder)
 	}
 	safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
 	return (res);
+}
+
+void	release_dongles(t_coder *coder)
+{
+	long long	ready_at;
+
+	safe_mutex_handle(&coder->sim->sim_mtx, M_LOCK);
+	ready_at = current_time_ms() + coder->sim->dongle_cooldown;
+	safe_double_mtx(coder, M_LOCK);
+	coder->left_dongle->in_use = false;
+	coder->right_dongle->in_use = false;
+	coder->left_dongle->ready_at = ready_at;
+	coder->right_dongle->ready_at = ready_at;
+	safe_double_mtx(coder, M_UNLOCK);
+	coder->req_state = NOT_SUBMITTED;
+	safe_cond_handle(&coder->sim->state_changed, C_BROADCAST);
+	safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
 }

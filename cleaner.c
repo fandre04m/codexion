@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/16 11:36:05 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/16 11:36:05 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/02 15:52:46 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,4 +44,13 @@ int	clean_sim(t_sim *sim)
 	free(sim->dongles);
 	free(sim->coders);
 	return (status);
+}
+
+void	clean_request(t_coder *coder)
+{
+	safe_mutex_handle(&coder->sim->sim_mtx, M_LOCK);
+	heap_remove(coder->left_dongle, coder);
+	heap_remove(coder->right_dongle, coder);
+	coder->req_state = NOT_SUBMITTED;
+	safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
 }

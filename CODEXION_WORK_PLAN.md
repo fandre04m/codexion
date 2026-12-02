@@ -228,7 +228,8 @@ Never reuse request fields while either heap refers to them.
 
 On stop, the monitor records the stop and wakes workers. A worker whose request
 is pending cancels its own request under `sim_mtx`: remove it from both heaps,
-then return it to `NOT_SUBMITTED` and notify affected waiters as appropriate.
+then return it to `NOT_SUBMITTED`. Stop has already broadcast, so stop-only
+cleanup needs no separate notification.
 Handle errors after submission with the same cleanup. A granted request is no
 longer in the heaps: release its dongles instead. The one-coder path is special.
 Check stop and eligibility within the protected grant decision; coordinate the
@@ -271,22 +272,19 @@ are added. The scheduler must preserve priority keys throughout a pending reques
   paths with a focused sequential harness, including mutex release checks.
   Concurrent worker integration remains untested.
 - [ ] Test submission with concurrent workers and EDF, and verify the request
-  keys remain unchanged throughout a pending request. Initialize each coder's
-  first `last_comp_start` from the shared simulation start before threads run.
+  keys remain unchanged throughout a pending request.
 - [x] Implement the scheduler wait and retry flow. With `sim_mtx` held, wait
   for a notification if priority is missing or a dongle is in use; otherwise
   wait until the earliest future cooldown or a notification, and recheck.
   Focused simulated-wait tests covered the branches and cooldown selection.
-- [ ] Add notifications for scheduler changes that can unblock waiters,
-  including grant/removal of heap entries and dongle release. Coordinate state
-  changes and notifications under `sim_mtx`; `record_stop` already broadcasts.
-  Test real threaded wake-ups, cooldown timeouts, and missed-signal prevention.
+- [x] Broadcast under `sim_mtx` after a successful grant and dongle release;
+  `record_stop` already broadcasts. Stop-only cancellation needs no extra wake.
+- [x] Implement stop-only pending-request cleanup under `sim_mtx`. A focused
+  test checked removal from both heaps, preservation of other entries, state
+  reset, and mutex release; worker integration remains open.
+- [ ] Test real threaded wake-ups, cooldown timeouts, and missed-signal prevention.
   The timed wait converts a monotonic remaining duration to a realtime absolute
   deadline; account for realtime clock changes in its limitations.
-- [ ] Connect the grant result to the worker: on success, coordinate the
-  compile-start deadline check with the monitor under `sim_mtx`; if stopped or
-  expired before compile starts, release the granted pair. Keep single-coder
-  handling separate.
 - [ ] Test shared-dongle ordering, an unrelated pair progressing while another
   waits, later EDF arrivals, stop while pending, and safe removal from both heaps.
 
@@ -295,9 +293,9 @@ the full worker and monitor integration remains Phase 5.
 
 #### 4.4 Release, cooldown, and single coder
 
-- [ ] Release both granted dongles safely, set `ready_at` from release time plus
-  cooldown, update request state, and notify waiters. Test zero and nonzero
-  cooldown and ensure no early reuse.
+- [x] Implement release of both granted dongles: set `ready_at` from release
+  time plus cooldown, update request state, and notify waiters under `sim_mtx`.
+- [ ] Test release with zero and nonzero cooldown and ensure no early reuse.
 - [ ] Design the evaluation's single-coder exception: take and log the sole
   dongle, never treat it as a pair or lock it twice, then wait for monitor
   burnout and clean up. Verify the final behavior during Phase 5 integration.
@@ -314,7 +312,12 @@ the worker and monitor exist; their results may require revisiting the policy.
   recorded it. This path works after `end_sim` is true and coordinates with
   normal logging; test that no normal message follows the burnout line.
 - [ ] Start all coder threads and the separate monitor only after recording a
-  common simulation start time and initializing every coder deadline.
+  common simulation start time and initializing every coder's `last_comp_start`
+  and first deadline.
+- [ ] Connect grant results and cleanup to the worker. Coordinate the protected
+  compile-start deadline check with the monitor, and design what happens if a
+  deadline expires after grant but before `end_sim` is recorded. Release a
+  granted pair on stop and clean up pending requests. Keep one coder separate.
 - [ ] Worker loop: request pair → log both acquisitions → record compile start
   → log/perform compile → release pair → log/perform debug → log/perform
   refactor → repeat.
