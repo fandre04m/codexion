@@ -12,7 +12,7 @@ Only record implementation details here after the code works and has been tested
 The program parses eight arguments, initializes the simulation and its coder
 and dongle arrays, records a start timestamp, and cleans up. Tested helpers exist
 for logging, stop handling, phase waits, heap scheduling, pair release, and the
-single-coder wait. `main` does not yet start coder or monitor threads or run
+single-coder wait, and the burnout decision and output. `main` does not yet start coder or monitor threads or run
 those helpers as a complete simulation. Coder deadlines are initialized to
 zero; they still need to be initialized from the shared start time.
 
@@ -456,10 +456,10 @@ flag describing whether its caller already holds the mutex. It returns `true`
 when it recorded the stop and `false` when the simulation was already stopped.
 Callers should request an actual stop reason, not `STOP_NONE`.
 
-The monitor is the only thread that may announce burnout. While holding
-`sim_mtx`, it will confirm the deadline, request `STOP_BURNOUT`, and print the
-one authorized `burned out` line only if its request recorded the stop. The
-monitor uses a separate burnout-capable output path because normal logging
+The monitor is the only thread that may announce burnout. `check_burnout`
+expects the caller to hold `sim_mtx`; it checks the deadline and asks
+`record_stop` to record `STOP_BURNOUT`. If successful, it calls `log_burnout`
+to print the one authorized line. This separate output path is needed because normal logging
 suppresses messages after stop. A broadcast inside the helper can happen before
 the line: waiters cannot recheck the state until the monitor releases `sim_mtx`.
 Normal logging checks that same state, so no normal line follows burnout.
@@ -493,7 +493,7 @@ Update this only after an item exists and has been tested.
 | Heap scheduler | Comparator, heap operations, submission, pair grant, release and wait/retry flow exist | Focused heap and threaded scheduler tests passed; full worker and monitor integration remain incomplete |
 | Single-coder path | `single_coder` marks and logs the sole dongle and waits for stop without using a pair request | Focused thread tests covered unrelated wake-up, stop wake-up, and already-stopped entry; worker and monitor integration remain |
 | Coder workers | Not implemented | Not started |
-| Burnout monitor | Not implemented | Not started |
+| Burnout monitor | `check_burnout` and `log_burnout` implement the protected decision and output; monitor loop is missing | Controlled-clock tests covered deadline boundary, finished coder, repeated check and normal-log suppression; real monitor timing remains |
 | README/test suite | Not implemented | Not started |
 
 ## Questions to ask for every concurrent feature

@@ -317,10 +317,13 @@ the worker and monitor exist; their results may require revisiting the policy.
 
 ### 5. Implement workers, monitor, and completion
 
-- [ ] Design and test the monitor's authorized burnout output: while holding
-  `sim_mtx`, confirm burnout, request the stop, and print only if that request
-  recorded it. This path works after `end_sim` is true and coordinates with
-  normal logging; test that no normal message follows the burnout line.
+- [x] Implement and test the burnout decision and authorized output helpers:
+  with `sim_mtx` held, `check_burnout` checks the deadline and records the
+  stop; `log_burnout` prints after stop. Focused controlled-clock tests covered
+  the boundary, finished coder, repeated check, and normal-log suppression.
+- [ ] Implement the monitor thread loop: check non-finished coders and stop,
+  wait without holding `sim_mtx`, and test that burnout is announced within
+  10 ms and no normal line follows it. Design the wait and wake-up policy.
 - [ ] Start all coder threads and the separate monitor only after recording a
   common simulation start time and initializing every coder's `last_comp_start`
   and first deadline.
@@ -334,9 +337,6 @@ the worker and monitor exist; their results may require revisiting the policy.
 - [ ] Increment a coder's completed-compile count under the chosen state lock;
   when every coder reaches `number_of_compiles_required`, request a normal
   stop exactly once.
-- [ ] Make the monitor check every non-finished coder often enough that the
-  burnout message is emitted within 10 ms of its deadline. It must serialize
-  the death decision and log so no normal state line follows the death line.
 - [ ] Join every successfully-created coder and the monitor, including stop and
   thread-creation failure paths, before cleanup.
 

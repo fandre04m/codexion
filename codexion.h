@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/02 18:39:22 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/03 15:36:05 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -181,8 +181,12 @@ t_grant_res	scheduler_grant(t_coder *coder);
 void		release_dongles(t_coder *coder);
 void		single_coder(t_coder *coder);
 
-/*-------- Logging --------*/
+/*-------- Monitor --------*/
+bool		check_burnout(t_coder *coder);
+
+	/*-------- Logging --------*/
 int			log_state(t_coder *coder, char *msg, bool sim_mtx_held);
+void		log_burnout(t_coder *coder, char *msg);
 
 /*--------- Waits ---------*/
 bool		request_phase_wait(t_sim *sim, long long to_wait);
