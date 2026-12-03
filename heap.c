@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/26 12:39:17 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/30 15:02:39 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/03 18:42:02 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,8 +16,8 @@ bool	has_priority(t_coder *a, t_coder *b)
 {
 	if (strcmp(a->sim->scheduler, "fifo") == 0)
 		return (a->req_number < b->req_number);
-	if (a->deadline != b->deadline)
-		return (a->deadline < b->deadline);
+	if (a->req_deadline != b->req_deadline)
+		return (a->req_deadline < b->req_deadline);
 	if (a->req_number != b->req_number)
 		return (a->req_number < b->req_number);
 	return (a->coder_id < b->coder_id);

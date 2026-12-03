@@ -13,8 +13,8 @@ The program parses eight arguments, initializes the simulation and its coder
 and dongle arrays, records a start timestamp, and cleans up. Tested helpers exist
 for logging, stop handling, phase waits, heap scheduling, pair release, and the
 single-coder wait, and the burnout decision and output. `main` does not yet start coder or monitor threads or run
-those helpers as a complete simulation. Coder deadlines are initialized to
-zero; they still need to be initialized from the shared start time.
+those helpers as a complete simulation. `last_comp_start` is initialized to
+zero; it still needs to be initialized from the shared start time.
 
 ## Vocabulary
 
@@ -48,7 +48,7 @@ The rule is not “lock everything.” Identify shared data and give it a clear 
 | dongle.in_use | Hold the dongle mutex while reading/changing it | Used by grant, release and single-coder helpers |
 | dongle.ready_at | Hold the dongle mutex while reading/changing it | Used by grant, release and scheduler wait |
 | Stop state (`end_sim`, reason) | Hold the simulation-state mutex | Stop and normal logging helpers implemented |
-| Coder deadline / completed-compiles / finished flag | Hold the simulation-state mutex | Request deadline snapshot implemented; worker/monitor updates pending |
+| Coder `last_comp_start`, `req_deadline`, completed-compiles and finished flag | Hold the simulation-state mutex | Request deadline snapshot implemented; worker/monitor updates pending |
 | Number of finished coders | Hold the simulation-state mutex | Declared; completion logic pending |
 | Scheduler heap, requests and grants | Hold the simulation-state mutex | Submission, grant and cleanup helpers implemented |
 | One complete output line | Hold the output mutex | Normal logger implemented; burnout path pending |
@@ -198,7 +198,7 @@ gettimeofday is the permitted calendar/wall-clock option. It is acceptable, but 
 
 The intended first deadline is based on the common start time. Currently
 `main` records `sim_start_time` after initialization, but each coder's
-`last_comp_start` and `deadline` remain zero. Before threads run, initialize
+`last_comp_start` and `req_deadline` remain zero. Before threads run, initialize
 the first compile-start reference from the shared start. When a coder receives
 both dongles and is truly about to compile, record `last_comp_start` immediately
 before logging “is compiling.” The worker/monitor coordination is not yet coded.
@@ -274,11 +274,17 @@ increments the request sequence under `sim_mtx`; it has no overflow guard, in
 line with the project's realistic test ranges.
 
 A coder stores its reusable request fields directly in `t_coder`: `req_number`,
-`deadline`, and `req_state`. On submission, it receives an arrival order
+`req_deadline`, and `req_state`. On submission, it receives an arrival order
 and a burnout-deadline snapshot calculated from protected `last_comp_start`
 plus `time_burnout`. Each required dongle's heap stores a pointer to that same
 coder. The coder must remain valid and its comparison keys unchanged until both
 heap entries are removed.
+
+While a request is pending, `req_deadline` matches the burnout deadline because
+`last_comp_start` cannot change until the coder is granted the pair and starts
+compiling. After that, the snapshot may be stale until the next submission; it
+is no longer in either heap. The monitor calculates the current burnout
+deadline from `last_comp_start + time_burnout`, rather than using the snapshot.
 
 Each dongle has an embedded two-slot `wait_heap` and a `coder_count` initialized to
 zero. Its at-most-two neighboring coders can each have one pending request;

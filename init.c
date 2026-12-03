@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/23 20:19:43 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/25 17:09:46 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/03 18:35:36 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -49,7 +49,7 @@ static void	init_coders(t_sim *sim)
 		coder->finished = false;
 		coder->req_state = NOT_SUBMITTED;
 		coder->req_number = 0;
-		coder->deadline = 0;
+		coder->req_deadline = 0;
 		coder->sim = sim;
 	}
 }

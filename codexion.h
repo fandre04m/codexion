@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/03 15:36:05 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/03 18:34:29 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -116,7 +116,7 @@ struct s_coder
 	bool		finished;
 	t_req_state	req_state;
 	long long	req_number;
-	long long	deadline;
+	long long	req_deadline;
 	pthread_t	thread_id;
 	t_sim		*sim;
 };

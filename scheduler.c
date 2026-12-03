@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/19 16:02:46 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/02 16:17:17 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/03 18:36:08 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,7 +27,7 @@ int	scheduler_submit(t_coder *coder)
 	}
 	coder->req_number = coder->sim->next_req_number;
 	coder->sim->next_req_number++;
-	coder->deadline = coder->last_comp_start + coder->sim->time_burnout;
+	coder->req_deadline = coder->last_comp_start + coder->sim->time_burnout;
 	heap_insert(coder->left_dongle, coder);
 	heap_insert(coder->right_dongle, coder);
 	coder->req_state = PENDING;

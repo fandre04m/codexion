@@ -13,7 +13,7 @@ coders and dongles, then cleans up and exits. It has a monotonic millisecond
 helper, logger, stop helper, interruptible waits, heap scheduler, pair release,
 and a single-coder helper. Focused helper and threaded scheduler tests passed;
 `main` does not start simulation threads. The next phase is worker and monitor
-integration, including initialization of coder deadlines. An example invocation is:
+integration, including initialization of each coder's compile-start reference. An example invocation is:
 
 ```sh
 ./codexion 5 800 100 100 100 5 50 fifo
@@ -198,7 +198,7 @@ Burnout-output ordering and worker action order are tested in Phase 5.
 
 **Working design:** request fields live directly in each coder; each dongle
 has a two-slot heap of pointers to its pending coders. The coder stores the FIFO
-arrival order, EDF deadline snapshot, and not-submitted/pending/granted state.
+arrival order, EDF `req_deadline` snapshot, and not-submitted/pending/granted state.
 The comparator depends on the selected policy. Scheduler operations are shared
 code executed by workers under `sim_mtx`, not a separate scheduler thread.
 
@@ -210,7 +210,7 @@ open; priority must not be lost merely because a request waits for its pair.
 
 #### 4.1 Requests and data ownership
 
-- [x] Declare and initialize coder request fields: arrival order, deadline,
+- [x] Declare and initialize coder request fields: arrival order, `req_deadline`,
   and `NOT_SUBMITTED`, `PENDING`, `GRANTED` states; initialize the shared next
   request-order counter.
 - [x] Declare a two-slot coder-pointer heap and initialize its count in each
@@ -326,7 +326,7 @@ the worker and monitor exist; their results may require revisiting the policy.
   10 ms and no normal line follows it. Design the wait and wake-up policy.
 - [ ] Start all coder threads and the separate monitor only after recording a
   common simulation start time and initializing every coder's `last_comp_start`
-  and first deadline.
+  from it. Submission separately snapshots `req_deadline` when needed.
 - [ ] Connect grant results and cleanup to the worker. Coordinate the protected
   compile-start deadline check with the monitor, and design what happens if a
   deadline expires after grant but before `end_sim` is recorded. Release a
