@@ -6,13 +6,13 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 14:17:01 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/09 16:51:24 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/09 18:38:34 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
 
-bool	check_burnout(t_coder *coder)
+static bool	check_burnout(t_coder *coder)
 {
 	long long	current_ms;
 	long long	deadline;

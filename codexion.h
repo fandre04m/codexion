@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/09 16:43:59 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/09 18:38:47 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -184,7 +184,6 @@ void		release_dongles(t_coder *coder);
 void		single_coder(t_coder *coder);
 
 /*-------- Monitor --------*/
-bool		check_burnout(t_coder *coder);
 void		*monitor_loop(void *arg);
 
 	/*-------- Logging --------*/
