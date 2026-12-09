@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:03:29 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/11/27 16:30:00 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/09 19:49:00 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,14 +26,12 @@ int	main(int ac, char **av)
 			clean_sim(&simulation);
 			return (1);
 		}
-		simulation.sim_start_time = current_time_ms();
+		sim_start(&simulation);
 		if (clean_sim(&simulation))
 			return (1);
 	}
 	else
-	{
 		return (error_msg("Wrong number of arguments.\n"
 				G"Correct example: '5 800 100 100 100 5 50 fifo'"RST, 1));
-	}
 	return (0);
 }

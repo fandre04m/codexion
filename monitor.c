@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 14:17:01 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/09 18:38:34 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/09 20:19:04 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,6 @@ static bool	check_burnout(t_coder *coder)
 
 	if (coder->sim->end_sim || coder->finished)
 		return (false);
-
 	current_ms = current_time_ms();
 	deadline = coder->last_comp_start + coder->sim->time_burnout;
 	if (current_ms < deadline)

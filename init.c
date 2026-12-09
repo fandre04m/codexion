@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/23 20:19:43 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/03 18:35:36 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/09 19:25:50 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -78,4 +78,16 @@ int	init_data(t_sim *sim)
 		return (1);
 	init_coders(sim);
 	return (0);
+}
+
+void	init_sim_times(t_sim *sim)
+{
+	int			i;
+	long long	sim_start_ms;
+
+	i = -1;
+	sim_start_ms = current_time_ms();
+	sim->sim_start_time = sim_start_ms;
+	while (++i < sim->n_coders)
+		sim->coders[i].last_comp_start = sim_start_ms;
 }

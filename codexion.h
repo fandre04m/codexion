@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/09 18:38:47 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/09 20:12:37 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -156,6 +156,7 @@ int			parse_input(t_sim *sim, char **av);
 
 /*--------- Init ----------*/
 int			init_data(t_sim *sim);
+void		init_sim_times(t_sim *sim);
 
 /*------- Handlers --------*/
 int			safe_mutex_handle(t_mtx *mutex, t_mutex_op op);
@@ -167,6 +168,9 @@ int			safe_cond_timedwait(t_cond *cond, t_mtx *mutex,
 int			safe_pthread_create(pthread_t *thread,
 				void *(*loop)(void *), void *coder);
 int			safe_pthread_join(pthread_t *thread);
+
+/*------ Simulation -------*/
+void		sim_start(t_sim *sim);
 
 /*------- Heap Ops --------*/
 int			heap_insert(t_dongle *dongle, t_coder *coder);
@@ -181,12 +185,12 @@ bool		has_both_priorities(t_coder *coder);
 bool		both_dongles_available(t_coder *coder);
 t_grant_res	scheduler_grant(t_coder *coder);
 void		release_dongles(t_coder *coder);
-void		single_coder(t_coder *coder);
+void		*single_coder(void *arg);
 
 /*-------- Monitor --------*/
 void		*monitor_loop(void *arg);
 
-	/*-------- Logging --------*/
+/*-------- Logging --------*/
 int			log_state(t_coder *coder, char *msg, bool sim_mtx_held);
 void		log_burnout(t_coder *coder, char *msg);
 

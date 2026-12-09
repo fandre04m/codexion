@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/26 18:14:02 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/01 18:43:38 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/09 20:20:50 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -62,6 +62,7 @@ int	safe_double_mtx(t_coder *coder, t_mutex_op op)
 		safe_mutex_handle(&coder->right_dongle->dongle_mtx, op);
 	}
 	else
-		return (error_msg("Operation code incompatible with safe_double_mtx.", 1));
+		return (error_msg("Operation code incompatible with safe_double_mtx.",
+				1));
 	return (0);
 }

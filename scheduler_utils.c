@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/27 18:10:59 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/02 18:44:30 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/09 20:16:26 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,8 +32,11 @@ bool	both_dongles_available(t_coder *coder)
 	return (left && right);
 }
 
-void	single_coder(t_coder *coder)
+void	*single_coder(void *arg)
 {
+	t_coder	*coder;
+
+	coder = arg;
 	safe_mutex_handle(&coder->sim->sim_mtx, M_LOCK);
 	if (!coder->sim->end_sim)
 	{
@@ -45,4 +48,5 @@ void	single_coder(t_coder *coder)
 	while (!coder->sim->end_sim)
 		safe_cond_wait(&coder->sim->state_changed, &coder->sim->sim_mtx);
 	safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
+	return (NULL);
 }

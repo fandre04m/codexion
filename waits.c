@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/18 12:22:10 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/09 16:12:18 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/09 20:18:34 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,7 +41,7 @@ bool	request_phase_wait(t_sim *sim, long long to_wait)
 }
 
 static void	cooldown_wait(t_sim *sim, long long left_ready,
-						  long long right_ready)
+	long long right_ready)
 {
 	long long		deadline;
 	long long		current_ms;
@@ -50,7 +50,7 @@ static void	cooldown_wait(t_sim *sim, long long left_ready,
 
 	current_ms = current_time_ms();
 	if (left_ready > current_ms && (right_ready <= current_ms
-		|| left_ready < right_ready))
+			|| left_ready < right_ready))
 		deadline = left_ready;
 	else if (right_ready > current_ms)
 		deadline = right_ready;
@@ -84,7 +84,8 @@ void	scheduler_wait(t_coder *coder)
 		safe_cond_wait(&coder->sim->state_changed, &coder->sim->sim_mtx);
 		return ;
 	}
-	else if (left_ready <= current_time_ms() && right_ready <= current_time_ms())
+	else if (left_ready <= current_time_ms()
+		&& right_ready <= current_time_ms())
 		return ;
 	else
 		cooldown_wait(coder->sim, left_ready, right_ready);
