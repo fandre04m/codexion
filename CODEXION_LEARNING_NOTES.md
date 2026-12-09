@@ -211,6 +211,14 @@ records the stop decision.
 
 The monitor exists because a blocked/sleeping worker cannot reliably detect its own deadline. It must announce burnout within the subject's 10 ms allowance.
 
+`monitor_loop` scans coders under `sim_mtx` and waits until the earliest
+unfinished coder's deadline or a notification. A timed condition wait releases
+`sim_mtx` while sleeping and reacquires it before the next scan. The intended
+completion contract is that the last worker marks itself finished and records
+the all-complete stop while holding that same mutex, so the monitor cannot see
+all coders finished while the simulation is still running. Worker integration
+must preserve and test that contract.
+
 ## 5. Atomic pair assignment and scheduler fairness
 
 ### Why hand out a pair together?
@@ -430,6 +438,14 @@ through the normal stop check and print prevents a burnout decision from
 slipping between them. Keep this protected work brief; printing can itself
 block, which is a tradeoff of this ordering.
 
+Both loggers currently read the clock after acquiring `output_mtx`, so their
+timestamps represent approximately when the line is written. Capturing a time
+earlier only represents an action accurately if it is taken when that action is
+committed; capturing it before waiting to make the decision can be misleading.
+During worker integration, decide how the compile-start timestamp and its log
+relate. An earlier printed timestamp does not make output appear sooner: the
+burnout requirement concerns the actual announcement, including output delays.
+
 Each coder's messages follow its own action order: two dongle acquisitions,
 then compiling, debugging, and refactoring. Other coders' lines may occur
 between them. A stop can suppress the remaining normal messages, leaving a
@@ -499,7 +515,7 @@ Update this only after an item exists and has been tested.
 | Heap scheduler | Comparator, heap operations, submission, pair grant, release and wait/retry flow exist | Focused heap and threaded scheduler tests passed; full worker and monitor integration remain incomplete |
 | Single-coder path | `single_coder` marks and logs the sole dongle and waits for stop without using a pair request | Focused thread tests covered unrelated wake-up, stop wake-up, and already-stopped entry; worker and monitor integration remain |
 | Coder workers | Not implemented | Not started |
-| Burnout monitor | `check_burnout` and `log_burnout` implement the protected decision and output; monitor loop is missing | Controlled-clock tests covered deadline boundary, finished coder, repeated check and normal-log suppression; real monitor timing remains |
+| Burnout monitor | `monitor_loop` scans and timed-waits; `check_burnout` and `log_burnout` handle the protected decision and output | Controlled-clock helper tests and real-thread loop tests passed; logger entry was observed within 1 ms in the focused runs, but actual output timing and worker integration remain unverified |
 | README/test suite | Not implemented | Not started |
 
 ## Questions to ask for every concurrent feature

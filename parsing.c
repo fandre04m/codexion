@@ -6,12 +6,11 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/21 16:29:15 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/09/21 16:29:15 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/09 16:00:11 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
-#include <limits.h>
 
 static inline bool	ft_isdigit(int c)
 {

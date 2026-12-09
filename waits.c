@@ -6,35 +6,11 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/18 12:22:10 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/02 18:37:36 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/09 16:12:18 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
-
-static int	get_deadline(long long remaining_ms, struct timespec *realtime)
-{
-	long long		seconds;
-	long long		millisecs;
-	long long		nano_secs;
-
-	if (clock_gettime(CLOCK_REALTIME, realtime))
-	{
-		return (error_msg("Realtime clock failed to get current time.", -1));
-	}
-	seconds = remaining_ms / 1000;
-	millisecs = remaining_ms % 1000;
-	nano_secs = millisecs * 1000000;
-	realtime->tv_sec += seconds;
-	if (realtime->tv_nsec >= 1000000000 - nano_secs)
-	{
-		realtime->tv_nsec -= 1000000000 - nano_secs;
-		realtime->tv_sec++;
-	}
-	else
-		realtime->tv_nsec += nano_secs;
-	return (0);
-}
 
 bool	request_phase_wait(t_sim *sim, long long to_wait)
 {

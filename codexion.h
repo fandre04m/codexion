@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/03 18:34:29 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/09 16:43:59 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,6 +19,7 @@
 # include <stdlib.h>
 # include <string.h>
 # include <unistd.h>
+# include <limits.h>
 # include <errno.h>
 # include <time.h>
 
@@ -148,6 +149,7 @@ struct s_sim
 /*--------- Utils ---------*/
 int			error_msg(const char *error, int error_value);
 long long	current_time_ms(void);
+int			get_deadline(long long remaining_ms, struct timespec *realtime);
 
 /*-------- Parsing --------*/
 int			parse_input(t_sim *sim, char **av);
@@ -183,6 +185,7 @@ void		single_coder(t_coder *coder);
 
 /*-------- Monitor --------*/
 bool		check_burnout(t_coder *coder);
+void		*monitor_loop(void *arg);
 
 	/*-------- Logging --------*/
 int			log_state(t_coder *coder, char *msg, bool sim_mtx_held);

@@ -321,9 +321,14 @@ the worker and monitor exist; their results may require revisiting the policy.
   with `sim_mtx` held, `check_burnout` checks the deadline and records the
   stop; `log_burnout` prints after stop. Focused controlled-clock tests covered
   the boundary, finished coder, repeated check, and normal-log suppression.
-- [ ] Implement the monitor thread loop: check non-finished coders and stop,
-  wait without holding `sim_mtx`, and test that burnout is announced within
-  10 ms and no normal line follows it. Design the wait and wake-up policy.
+- [x] Implement the monitor loop: scan for burnout under `sim_mtx`, then wait
+  for the earliest unfinished coder's deadline or a notification. Focused
+  real-thread tests covered deadline selection, updated deadlines, stop wake-up,
+  already-stopped entry, and already-expired deadlines.
+- [ ] Integrate and test the monitor with workers: verify that state changes
+  notify it, final completion and stop happen together under `sim_mtx`, burnout
+  output appears within 10 ms, and no normal line follows it. Review function
+  length against the Norm.
 - [ ] Start all coder threads and the separate monitor only after recording a
   common simulation start time and initializing every coder's `last_comp_start`
   from it. Submission separately snapshots `req_deadline` when needed.
@@ -334,6 +339,10 @@ the worker and monitor exist; their results may require revisiting the policy.
 - [ ] Worker loop: request pair → log both acquisitions → record compile start
   → log/perform compile → release pair → log/perform debug → log/perform
   refactor → repeat.
+- [ ] Decide how action timestamps relate to logging, especially keeping
+  `last_comp_start` and the compile log consistent. The current logger reads
+  the clock after acquiring `output_mtx`; test output timing separately from
+  the timestamp printed in the message.
 - [ ] Increment a coder's completed-compile count under the chosen state lock;
   when every coder reaches `number_of_compiles_required`, request a normal
   stop exactly once.
