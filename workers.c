@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/10 13:01:27 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/10 19:16:52 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/10 19:36:54 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,25 +38,50 @@ static int	compile_phase(t_coder *coder)
 	return (0);
 }
 
+static int	debug_phase(t_coder *coder)
+{
+	if (log_state(coder, "is debugging", false))
+		return (1);
+	if (!request_phase_wait(coder->sim, coder->sim->time_debug))
+		return (1);
+	return (0);
+}
+
+static int	refactor_phase(t_coder *coder)
+{
+	if (log_state(coder, "is refactoring", false))
+		return (1);
+	if (!request_phase_wait(coder->sim, coder->sim->time_refact))
+		return (1);
+	return (0);
+}
+
 void	*coder_loop(void *arg)
 {
 	t_coder		*coder;
 	int			res;
 
 	coder = arg;
-	if (scheduler_submit(coder))
-		return (NULL);
-	if (scheduler_grant(coder) == GRANT_STOP)
+	while (1)
 	{
-		clean_request(coder);
-		return (NULL);
+		if (scheduler_submit(coder))
+			return (NULL);
+		if (scheduler_grant(coder) == GRANT_STOP)
+		{
+			clean_request(coder);
+			return (NULL);
+		}
+		res = compile_phase(coder);
+		release_dongles(coder);
+		if (res)
+			return (NULL);
+		if (!check_completion(coder))
+			return (NULL);
+		if (debug_phase(coder))
+			return (NULL);
+		if (refactor_phase(coder))
+			return (NULL);
 	}
-	res = compile_phase(coder);
-	release_dongles(coder);
-	if (res)
-		return (NULL);
-	if (!check_completion(coder))
-		return (NULL);
 	return (NULL);
 }
 
