@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/09 20:12:37 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/10 00:58:28 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -141,6 +141,7 @@ struct s_sim
 	t_dongle		*dongles;
 	t_coder			*coders;
 	t_mtx			output_mtx;
+	pthread_t		monitor_t;
 	t_clean_stage	clean_stage;
 	int				dongle_init;
 	long long		next_req_number;

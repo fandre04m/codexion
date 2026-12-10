@@ -6,7 +6,7 @@
 #    By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/09/15 16:46:10 by fandre-m          #+#    #+#              #
-#    Updated: 2026/12/03 15:36:21 by fandre-m         ###   ########.fr        #
+#    Updated: 2026/12/10 01:13:15 by fandre-m         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -14,7 +14,7 @@ NAME = codexion
 
 SRC = main.c utils.c parsing.c init.c safe_mutex.c safe_cond.c safe_thread.c \
 			cleaner.c logger.c stopper.c waits.c scheduler.c heap.c \
-			scheduler_utils.c monitor.c
+			scheduler_utils.c monitor.c simulation.c
 
 OBJ = $(SRC:.c=.o)
 
