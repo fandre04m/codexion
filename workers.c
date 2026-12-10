@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/10 13:01:27 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/10 18:30:41 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/10 19:16:52 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -54,6 +54,8 @@ void	*coder_loop(void *arg)
 	res = compile_phase(coder);
 	release_dongles(coder);
 	if (res)
+		return (NULL);
+	if (!check_completion(coder))
 		return (NULL);
 	return (NULL);
 }

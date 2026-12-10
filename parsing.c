@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/21 16:29:15 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/09 16:00:11 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/10 19:18:18 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -70,6 +70,8 @@ int	parse_input(t_sim *sim, char **av)
 	}
 	if (sim->n_coders == 0)
 		return (error_msg("At least one coder is required.", 1));
+	if (sim->req_compiles == 0)
+		return (error_msg("At least one compilation is required.", 1));
 	if (validate_scheduler(av[8]))
 		return (1);
 	sim->scheduler = av[8];
