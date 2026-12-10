@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:25:06 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/10 00:58:28 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/10 13:25:02 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -186,7 +186,10 @@ bool		has_both_priorities(t_coder *coder);
 bool		both_dongles_available(t_coder *coder);
 t_grant_res	scheduler_grant(t_coder *coder);
 void		release_dongles(t_coder *coder);
+
+/*-------- Workers --------*/
 void		*single_coder(void *arg);
+void		*coder_loop(void *arg);
 
 /*-------- Monitor --------*/
 void		*monitor_loop(void *arg);
