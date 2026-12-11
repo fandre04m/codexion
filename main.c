@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/15 19:03:29 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/09 19:49:00 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/10 22:15:06 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,8 +15,10 @@
 int	main(int ac, char **av)
 {
 	t_sim		simulation;
+	int			i;
 
 	memset(&simulation, 0, sizeof(simulation));
+	i = -1;
 	if (ac == 9)
 	{
 		if (parse_input(&simulation, av))
@@ -27,6 +29,11 @@ int	main(int ac, char **av)
 			return (1);
 		}
 		sim_start(&simulation);
+		while (++i < simulation.n_coders)
+		{
+			printf("Number of compiles for coder %d: %d\n", i + 1, simulation.coders[i].n_compiles);
+		}
+		printf("Number of coders finished: %d\n", simulation.finished_coders);
 		if (clean_sim(&simulation))
 			return (1);
 	}

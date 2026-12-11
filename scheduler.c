@@ -6,7 +6,7 @@
 /*   By: fandre-m <fandre-m@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/19 16:02:46 by fandre-m          #+#    #+#             */
-/*   Updated: 2026/12/03 18:36:08 by fandre-m         ###   ########.fr       */
+/*   Updated: 2026/12/10 23:59:36 by fandre-m         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -48,6 +48,9 @@ static bool	grant_dongles(t_coder *coder)
 		heap_pop(coder->left_dongle);
 		heap_pop(coder->right_dongle);
 		coder->req_state = GRANTED;
+		fprintf(stderr, "DEBUG: coder %d granted dongles %d and %d\n",
+			coder->coder_id, coder->left_dongle->dongle_id,
+			coder->right_dongle->dongle_id);
 	}
 	safe_double_mtx(coder, M_UNLOCK);
 	return (available);
@@ -94,4 +97,7 @@ void	release_dongles(t_coder *coder)
 	coder->req_state = NOT_SUBMITTED;
 	safe_cond_handle(&coder->sim->state_changed, C_BROADCAST);
 	safe_mutex_handle(&coder->sim->sim_mtx, M_UNLOCK);
+	fprintf(stderr, "DEBUG: coder %d released dongles %d and %d\n",
+		coder->coder_id, coder->left_dongle->dongle_id,
+		coder->right_dongle->dongle_id);
 }
